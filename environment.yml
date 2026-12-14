@@ -1,0 +1,29 @@
+# conda env create -f environment.yml && conda activate toxic-dpo
+# Tested on Linux, NVIDIA driver 550 (CUDA 12.4), RTX 3090 x2.
+name: toxic-dpo
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+      - torch==2.6.0
+      - vllm==0.8.5
+      - transformers==4.57.3
+      - tokenizers==0.22.2
+      - peft==0.19.1
+      - trl==1.9.0
+      - accelerate==1.14.0
+      - datasets==5.0.0
+      - safetensors==0.8.0
+      - sentencepiece==0.2.2
+      - openai==2.46.0
+      - scikit-learn==1.7.2
+      - numpy==2.2.6
+      - scipy==1.15.3
+      - pandas==2.3.3
+      - matplotlib==3.10.9
+      - pyyaml==6.0.3
+      - tqdm==4.69.0
+      - fastapi==0.136.3
+      - uvicorn==0.51.0
