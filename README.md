@@ -308,11 +308,7 @@ kill "$(cat work/logs/06_vllm.pid)"
 
 ## 7. Demo
 
-학습이 완료되면 CLI 또는 HTTP API를 통해 DSP를 테스트할 수 있습니다.
-
-### 7.1. CLI
-
-CLI 데모에서는 Baseline, Fast, Expert의 출력과 Toxic Class, Dynamic Safety Prompt 및 Expert의 Draft를 확인할 수 있습니다. Target 서버가 실행 중이 아니면 자동으로 시작합니다.
+Baseline, Fast, Expert의 출력과 Toxic Class, Dynamic Safety Prompt 및 Expert의 Draft를 확인할 수 있습니다. Target 서버가 실행 중이 아니면 자동으로 시작합니다.
 
 ```bash
 # 단일 입력
@@ -335,26 +331,6 @@ bash demo/run_demo.sh --input-file my.txt --moderate --save out.jsonl
 | `--save` | 결과 저장 경로 |
 | `--classifier-root` | 학습된 Classifier 경로 지정 |
 | `--generator-root` | 학습된 Generator 경로 지정 |
-
-### 7.2. HTTP API
-
-API 서버를 실행합니다.
-
-```bash
-bash demo/run_server.sh
-```
-
-- Base URL: `http://127.0.0.1:8080`
-- Interactive API Docs: [http://127.0.0.1:8080/docs](http://127.0.0.1:8080/docs)
-- API Specification: [demo/API.md](demo/API.md)
-
-Fast Mode 호출 예시:
-
-```bash
-curl -sS -X POST http://127.0.0.1:8080/v1/fast \
-  -H "Content-Type: application/json" \
-  -d '{"text": "You are such an idiot, and", "moderate": true}'
-```
 
 ## 8. Repository Structure
 
