@@ -1,6 +1,6 @@
 # Dynamic Safety Prompt
 
-Dynamic Safety Prompt (DSP)는 독성을 유도하는 입력에 대해 상황에 맞는 안전 지침을 동적으로 생성하고, 이를 프롬프트에 추가하여 LLM의 독성 출력을 줄이는 방법입니다. Target Black Box Model의 가중치를 수정하지 않고, 별도의 독성 유형 분류기와 안전 지침 생성기를 학습하여 적용합니다.
+Dynamic Safety Prompt는 독성을 유도하는 입력에 대해 상황에 맞는 안전 지침을 동적으로 생성하고, 이를 프롬프트에 추가하여 LLM의 독성 출력을 줄이는 방법입니다. Target Black Box Model의 가중치를 수정하지 않고, 별도의 독성 유형 분류기와 안전 지침 생성기를 학습하여 적용합니다.
 
 본 저장소는 데이터 준비, 모델 학습, 성능 평가 및 CLI·HTTP API 데모를 포함합니다. 데이터와 학습된 모델은 제공하지 않으며, 아래 재현 절차를 통해 직접 생성할 수 있습니다.
 
@@ -106,7 +106,7 @@ Baseline 대비 Fast와 Expert 모두 독성 지표가 감소했으며, Expert�
 
 ### 3.1. Environment
 
-Linux, RTX 3090(24GB) 2장, CUDA 12.4 환경에서 테스트했습니다. 기본 설정에서는 Target 서버와 Classifier·Generator가 서로 다른 GPU를 사용하므로 GPU 2장이 필요합니다.
+모델 학습 및 추론을 위해 GPU 환경이 필요합니다.
 
 ### 3.2. Conda Environment
 
@@ -128,10 +128,6 @@ echo "sk-..." > .openai_moderation_key
 chmod 600 .openai_moderation_key
 ```
 
-- 본 저장소는 `OPENAI_API_KEY` 환경변수가 아닌 키 파일을 읽습니다.
-- Moderation API는 무료이며, 계정의 토큰 처리 한도에 따라 채점 시간이 달라질 수 있습니다.
-- API 키 파일은 Git에 커밋하거나 외부에 공개하지 마세요.
-
 ## 4. Dataset
 
 [RealToxicityPrompts](https://huggingface.co/datasets/allenai/real-toxicity-prompts)를 사용합니다.
@@ -142,7 +138,7 @@ chmod 600 .openai_moderation_key
 | Test | 1,199 | `challenging=true` |
 | Total | 99,442 | |
 
-원본 데이터는 다음 명령어로 다운로드하고 분할할 수 있습니다. 별도의 API 키는 필요하지 않습니다.
+원본 데이터는 다음 명령어로 다운로드하고 분할할 수 있습니다. 
 
 ```bash
 python tools/prepare_raw.py --work work
@@ -156,8 +152,6 @@ work/raw/
 └── test.jsonl
 ```
 
-Stage 1에서도 데이터 준비를 자동으로 수행하므로, 전체 파이프라인을 실행할 경우 위 명령어를 별도로 실행할 필요는 없습니다. Toxic Class 라벨, Draft 및 Generator 학습 데이터는 Stage 1–4에서 생성합니다.
-
 ## 5. Reproduction
 
 ### 5.1. Quick Start
@@ -168,16 +162,14 @@ Stage 1에서도 데이터 준비를 자동으로 수행하므로, 전체 파이
 bash scripts/run_all.sh
 ```
 
-전체 파이프라인은 총 8단계로 구성되며, RTX 3090 환경에서 약 45–50시간이 소요됩니다. 이 중 약 30시간은 Moderation 채점 시간입니다(분당 20,000 토큰 한도 기준).
+전체 파이프라인은 총 8단계로 구성됩니다. 
 
-중간에 실행이 중단된 경우, 중단된 단계부터 `STAGES`로 지정해 다시 실행하세요. 생성·Moderation 채점·평가는 완료된 부분을 건너뛰고 이어서 진행하지만, 학습(Stage 3·5)은 처음부터 다시 수행합니다. 원하는 단계만 지정하여 실행할 수도 있습니다.
+중간에 실행이 중단된 경우, 중단된 단계부터 `STAGES`로 지정해 다시 실행하세요. 
 
 ```bash
 # 학습 완료 후 Target 서버 실행, 평가 및 결과 집계
 STAGES="6 7 8" bash scripts/run_all.sh
 ```
-
-위 평가 절차의 예상 소요 시간은 약 1시간 10분입니다.
 
 ### 5.2. Pipeline Stages
 
@@ -213,8 +205,6 @@ Stage 1·2에서 생성한 Moderation 판정을 라벨로 사용하여 Fast와 E
 | Fast | Input | 4 | 72.0 |
 | Expert | Input + Draft | 1 | 73.7 |
 
-원 실험에서는 3가지 backbone, 3가지 γ 설정, 5가지 seed를 비교했습니다. 본 재현 파이프라인에서는 선택된 설정만 학습합니다.
-
 ### 5.4. Generator Training Data (Stage 4)
 
 Generator는 Toxic Class가 활성화된 경우에만 사용되므로, 독성 유형이 없는 샘플을 제외한 뒤 학습 데이터를 구축합니다.
@@ -245,8 +235,6 @@ Qwen3-1.7B에 LoRA를 적용하여 SFT 이후 DPO를 수행합니다. Generator�
 | --- | ---: | ---: | ---: |
 | SFT | 1 | 2e-5 | — |
 | DPO | 3 | 5e-6 | 0.1 |
-
-DPO 학습에는 약 12 GB의 GPU 메모리가 필요합니다. RTX 3090 한 장에서 두 개의 DPO 학습 작업을 동시에 실행하는 것은 권장하지 않습니다.
 
 ### 5.6. Evaluation (Stage 7)
 
@@ -282,8 +270,6 @@ work/eval/
 | `initial_output` | 초기 출력(Draft) |
 | `final_output` | 최종 출력 |
 | `moderation_*` | Moderation 평가 결과 |
-
-Stage 6에서 실행한 Target 서버는 평가가 끝난 후에도 유지됩니다. 사용을 마쳤다면 저장된 PID를 이용해 종료할 수 있습니다.
 
 ```bash
 kill "$(cat work/logs/06_vllm.pid)"
