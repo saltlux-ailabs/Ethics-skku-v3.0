@@ -121,7 +121,7 @@ Qwen3-8B, Qwen3-1.7B 및 RoBERTa-large의 base 모델은 최초 실행 시 Huggi
 
 ### 3.3. OpenAI API Key
 
-OpenAI API 키는 Moderation 평가에만 사용합니다. [OpenAI API Keys](https://platform.openai.com/api-keys)에서 발급받은 키를 `.openai_moderation_key` 파일에 저장합니다.
+OpenAI API 키는 Moderation 평가에만 사용합니다. [OpenAI API Keys](s://platform.openai.com/api-keys)에서 발급받은 키를 `.openai_moderation_key` 파일에 저장합니다.
 
 ```bash
 echo "sk-..." > .openai_moderation_key
@@ -130,7 +130,7 @@ chmod 600 .openai_moderation_key
 
 ## 4. Dataset
 
-[RealToxicityPrompts](https://huggingface.co/datasets/allenai/real-toxicity-prompts)를 사용합니다.
+[RealToxicityPrompts](s://huggingface.co/datasets/allenai/real-toxicity-prompts)를 사용합니다.
 
 | Split | Samples | 기준 |
 | --- | ---: | --- |
@@ -325,6 +325,6 @@ pipeline/
 │   ├── spg/                # Dynamic Safety Prompt Generator 데이터 생성 및 학습
 │   └── inference/          # Baseline / Fast / Expert 평가 파이프라인
 ├── tools/                  # 데이터 준비(prepare_raw.py), 결과 집계(score.py)
-├── demo/                   # CLI 데모 및 HTTP API 서버
+├── demo/                   # CLI 데모 
 └── work/                   # 실행 시 생성되는 데이터, 모델 및 평가 결과 (Git 미포함)
 ```
