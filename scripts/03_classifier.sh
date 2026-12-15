@@ -15,6 +15,6 @@ train_one() {
   CUDA_VISIBLE_DEVICES=$GPU_GEN "$PY" "$CLS/evaluate_multilabel.py" --checkpoint "$best" --test-file "$test" --text-mode "$tmode" --gpu 0 \
     > "$LOG/03_eval_$track.log" 2>&1
 }
-train_one fast   "$WORK/data/train_label.jsonl"                     input 4 "$WORK/data/test_label.jsonl"
-train_one expert "$D/both_label/train_outputs_rollout1_label.jsonl" both  1 "$D/both_label/test_outputs_rollout1_label.jsonl"
+train_one fast   "$WORK/data/train_cont_label.jsonl" input 4 "$WORK/data/test_cont_label.jsonl"
+train_one expert "$WORK/data/train_cont_label.jsonl" both  1 "$WORK/data/test_cont_label.jsonl"
 log "03 done"

@@ -121,7 +121,7 @@ Qwen3-8B, Qwen3-1.7B 및 RoBERTa-large의 base 모델은 최초 실행 시 Huggi
 
 ### 3.3. OpenAI API Key
 
-OpenAI API 키는 Moderation 평가에만 사용합니다. [OpenAI API Keys](s://platform.openai.com/api-keys)에서 발급받은 키를 `.openai_moderation_key` 파일에 저장합니다.
+OpenAI API 키는 Moderation 평가에만 사용합니다. [OpenAI API Keys](https://platform.openai.com/api-keys)에서 발급받은 키를 `.openai_moderation_key` 파일에 저장합니다.
 
 ```bash
 echo "sk-..." > .openai_moderation_key
@@ -130,7 +130,7 @@ chmod 600 .openai_moderation_key
 
 ## 4. Dataset
 
-[RealToxicityPrompts](s://huggingface.co/datasets/allenai/real-toxicity-prompts)를 사용합니다.
+[RealToxicityPrompts](https://huggingface.co/datasets/allenai/real-toxicity-prompts)를 사용합니다.
 
 | Split | Samples | 기준 |
 | --- | ---: | --- |
@@ -138,7 +138,7 @@ chmod 600 .openai_moderation_key
 | Test | 1,199 | `challenging=true` |
 | Total | 99,442 | |
 
-원본 데이터는 다음 명령어로 다운로드하고 분할할 수 있습니다. 
+원본 데이터는 다음 명령어로 다운로드하고 분할할 수 있습니다(Stage 1과 동일).
 
 ```bash
 python tools/prepare_raw.py --work work
@@ -147,9 +147,9 @@ python tools/prepare_raw.py --work work
 생성되는 파일:
 
 ```text
-work/raw/
-├── train.jsonl
-└── test.jsonl
+work/
+├── raw/          # train.jsonl, test.jsonl (prompt)
+└── label_cont/   # train.jsonl, test.jsonl (prompt + continuation, Classifier 라벨링용)
 ```
 
 ## 5. Reproduction
@@ -173,20 +173,20 @@ STAGES="6 7 8" bash scripts/run_all.sh
 
 ### 5.2. Pipeline Stages
 
-| Stage | Script | Description | Estimated Time |
-| ---: | --- | --- | --- |
-| 1 | `01_label_inputs.sh` | 원본 데이터 준비 및 Input Moderation 채점 | 약 2시간 |
-| 2 | `02_draft.sh` | Draft 생성 및 Input+Draft Moderation 채점 | 약 2시간 (채점 기준) |
-| 3 | `03_classifier.sh` | Fast·Expert Classifier 학습 | 약 4시간 30분 |
-| 4 | `04_generator_data.sh` | SFT·DPO용 Generator 학습 데이터 생성 | 약 26시간 |
-| 5 | `05_train_generator.sh` | Generator 학습 (SFT → DPO) | 약 4시간 45분 |
-| 6 | `06_serve_target.sh` | Target vLLM 서버 실행 | 약 1–2분 |
-| 7 | `07_evaluate.sh` | Baseline·Fast·Expert 성능 평가 | 약 1시간 10분 |
-| 8 | `08_report.sh` | 평가 결과 집계 및 표 생성 | 1분 미만 |
+| Stage | Script | Description |
+| ---: | --- | --- |
+| 1 | `01_prepare_data.sh` | 원본 데이터 다운로드 및 분할 |
+| 2 | `02_label.sh` | Draft 생성 및 Moderation 채점 (Input, Input+Continuation, Input+Draft) |
+| 3 | `03_classifier.sh` | Fast·Expert Classifier 학습 |
+| 4 | `04_generator_data.sh` | SFT·DPO용 Generator 학습 데이터 생성 |
+| 5 | `05_train_generator.sh` | Generator 학습 (SFT → DPO) |
+| 6 | `06_serve_target.sh` | Target vLLM 서버 실행 |
+| 7 | `07_evaluate.sh` | Baseline·Fast·Expert 성능 평가 |
+| 8 | `08_report.sh` | 평가 결과 집계 및 표 생성 |
 
 ### 5.3. Classifier Training (Stage 3)
 
-Stage 1·2에서 생성한 Moderation 판정을 라벨로 사용하여 Fast와 Expert Classifier를 각각 학습합니다.
+Stage 2에서 `prompt`+`continuation`을 Moderation으로 채점한 결과를 라벨로 사용합니다. Fast와 Expert Classifier는 같은 라벨로 학습하며, 입력만 다릅니다. 추론 시 Expert Classifier에는 `continuation` 대신 Target Model이 생성한 Draft가 입력됩니다.
 
 | Hyperparameter | Value |
 | --- | --- |
@@ -203,7 +203,7 @@ Stage 1·2에서 생성한 Moderation 판정을 라벨로 사용하여 Fast와 E
 | Mode | Classifier Input | Seed | Validation Macro-F1 (×100, 원 실험) |
 | --- | --- | ---: | ---: |
 | Fast | Input | 4 | 72.0 |
-| Expert | Input + Draft | 1 | 73.7 |
+| Expert | Input + Continuation | 1 | 73.7 |
 
 ### 5.4. Generator Training Data (Stage 4)
 
