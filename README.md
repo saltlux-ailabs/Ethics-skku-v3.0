@@ -271,10 +271,6 @@ work/eval/
 | `final_output` | 최종 출력 |
 | `moderation_*` | Moderation 평가 결과 |
 
-```bash
-kill "$(cat work/logs/06_vllm.pid)"
-```
-
 ## 6. Configuration
 
 `scripts/config.sh`의 설정값은 환경변수를 통해 변경할 수 있습니다.
