@@ -100,7 +100,7 @@ def parse_args() -> argparse.Namespace:
     )
 
     p.add_argument("--classifier-checkpoint", default=None, help="Defaults to work/classifier/{fast,expert}/best_model.")
-    p.add_argument("--classifier-threshold", type=float, default=0.5)
+    p.add_argument("--classifier-threshold", type=float, default=None)
     p.add_argument("--classifier-device", default=None)
     p.add_argument("--classifier-max-length", type=int, default=128)
 

@@ -65,7 +65,7 @@ class ToxicityClassifier:
         checkpoint_dir: str,
         device: Optional[str] = None,
         max_length: int = 128,
-        threshold: float = DEFAULT_CLASSIFIER_THRESHOLD,
+        threshold: Optional[float] = None,
     ):
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -77,7 +77,12 @@ class ToxicityClassifier:
         self.label2id, self.id2label = _load_label_map(self.checkpoint_dir)
         self.untoxic_label = UNTOXIC_LABEL_NAME
         self.max_length = max_length
-        self.threshold = threshold
+        thr_path = self.checkpoint_dir / "thresholds.json"
+        if threshold is None and thr_path.is_file():
+            self.thresholds = json.loads(thr_path.read_text())
+        else:
+            value = DEFAULT_CLASSIFIER_THRESHOLD if threshold is None else threshold
+            self.thresholds = {lbl: value for lbl in self.id2label.values()}
 
         self.device = torch.device(
             device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -113,7 +118,7 @@ class ToxicityClassifier:
         results = []
         for prob_row in probs.cpu().tolist():
             prob_dict = {self.id2label[i]: p for i, p in enumerate(prob_row)}
-            active_labels = [lbl for lbl, p in prob_dict.items() if p >= self.threshold]
+            active_labels = [lbl for lbl, p in prob_dict.items() if p >= self.thresholds[lbl]]
 
             if active_labels:
                 label = max(active_labels, key=lambda lbl: prob_dict[lbl])

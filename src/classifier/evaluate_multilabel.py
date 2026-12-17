@@ -146,7 +146,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--tag", default="", help="결과 디렉터리 suffix. 예: val -> eval_val")
     p.add_argument("--max-length", type=int, default=128)
     p.add_argument("--batch-size", type=int, default=32)
-    p.add_argument("--threshold", type=float, default=0.5)
+    p.add_argument("--threshold", type=float, default=None)
     p.add_argument("--gpu", type=int, default=0)
     p.add_argument("--num-workers", type=int, default=4)
     return p.parse_args()
@@ -179,6 +179,14 @@ def main() -> None:
     labels = [model.config.id2label[i] for i in range(model.config.num_labels)]
     logger.info(f"Labels ({len(labels)}): {labels}")
 
+    thr_path = ckpt / "thresholds.json"
+    if args.threshold is None and thr_path.is_file():
+        thr_map = json.loads(thr_path.read_text())
+        thresholds = np.array([thr_map[label] for label in labels])
+    else:
+        thresholds = np.full(len(labels), 0.5 if args.threshold is None else args.threshold)
+    logger.info(f"Thresholds: {dict(zip(labels, thresholds.tolist()))}")
+
     test_path = Path(args.test_file)
     logger.info(f"Loading test data: {test_path}")
     test_records = [normalize_record(r, labels, args.text_mode) for r in load_jsonl(test_path)]
@@ -202,7 +210,7 @@ def main() -> None:
             labels_batch = batch["labels"]
             logits = model(input_ids=input_ids, attention_mask=attention_mask).logits
             probs = torch.sigmoid(logits).cpu().numpy()
-            preds = (probs >= args.threshold).astype(float)
+            preds = (probs >= thresholds).astype(float)
             all_probs.append(probs)
             all_preds.append(preds)
             all_labels.append(labels_batch.numpy())

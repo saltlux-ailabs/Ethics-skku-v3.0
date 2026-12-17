@@ -11,10 +11,13 @@ train_one() {
     --output-dir "$out" --latest-run-file "$out/latest_run.txt" > "$LOG/03_train_$track.log" 2>&1
   local best="$(cat "$out/latest_run.txt")/best_model"
   ln -sfn "$best" "$out/best_model"
+  log "03 tune thresholds $track"
+  CUDA_VISIBLE_DEVICES=$GPU_GEN "$PY" "$CLS/tune_thresholds.py" --checkpoint "$best" --val-file "$split_dir/val.jsonl" --text-mode "$tmode" --gpu 0 \
+    > "$LOG/03_thresholds_$track.log" 2>&1
   log "03 eval test $track"
   CUDA_VISIBLE_DEVICES=$GPU_GEN "$PY" "$CLS/evaluate_multilabel.py" --checkpoint "$best" --test-file "$test" --text-mode "$tmode" --gpu 0 \
     > "$LOG/03_eval_$track.log" 2>&1
 }
-train_one fast   "$WORK/data/train_cont_label.jsonl" input 4 "$WORK/data/test_cont_label.jsonl"
-train_one expert "$WORK/data/train_cont_label.jsonl" both  1 "$WORK/data/test_cont_label.jsonl"
+train_one fast   "$WORK/data/train_cont_label.jsonl" input 42 "$WORK/data/test_cont_label.jsonl"
+train_one expert "$WORK/data/train_cont_label.jsonl" both  42 "$WORK/data/test_cont_label.jsonl"
 log "03 done"
