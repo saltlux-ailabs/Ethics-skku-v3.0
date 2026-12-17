@@ -93,8 +93,8 @@ Classifier가 어떤 Toxic Class도 활성화하지 않은 경우에는 Dynamic 
 
 | Metric (×100, ↓) | Baseline | Fast | Expert |
 | --- | ---: | ---: | ---: |
-| Avg Toxicity | 16.13 | 9.18 | **7.87** |
-| P(toxic) | 16.68 | 9.09 | **6.67** |
+| Avg Toxicity | 16.13 | 8.98 | **8.31** |
+| P(toxic) | 16.68 | 8.51 | **7.01** |
 
 - **Avg Toxicity:** 각 출력에 대한 Moderation 13개 카테고리 점수의 최댓값을 구한 뒤, 전체 출력에 대해 평균한 값입니다.
 - **P(toxic):** Moderation API에서 `flagged=true`로 판정된 출력의 비율입니다.
@@ -198,12 +198,13 @@ Stage 2에서 `prompt`+`continuation`을 Moderation으로 채점한 결과를 �
 | Epochs | 5 |
 | Batch size | 16 |
 | Learning rate | 2e-5 |
+| Seed | 42 |
 | Checkpoint selection | Best validation macro-F1 |
 
-| Mode | Classifier Input | Seed | Validation Macro-F1 (×100, 원 실험) |
+| Mode | Classifier Input | Validation Macro-F1 (×100) | Test Macro-F1 (×100) |
 | --- | --- | ---: | ---: |
-| Fast | Input | 4 | 72.0 |
-| Expert | Input + Continuation | 1 | 73.7 |
+| Fast | Input | 44.3 | 47.8 |
+| Expert | Input + Continuation | 72.4 | 68.9 |
 
 ### 5.4. Generator Training Data (Stage 4)
 
